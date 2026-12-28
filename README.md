@@ -7,12 +7,14 @@
 
 - AWS ↔ GCP 간 대응 인자는 다음과 같습니다.
 
-> Region(ap-northeast-2) ↔ 리전(asia-northeast3)
-> VPC(Virtual Private Cloud) ↔ VPC 네트워크(new-vpc)
-> Public Subnet ↔ 새 서브넷(new-subnet-an3)
-> Internet Gateway ↔ Default Internet Gateway(AWS와 달리 GCP에는 기본 내장 인자)
-> Route Table ↔ 경로(new-route)
-> Security Group ↔ 방화벽(new-firewall)
-> EC2(Elastic Compute Cloud) ↔ VM 인스턴스(e2-micro)
-> EBS(Elastic Block Store) ↔ 영구 디스크(표준 영구 디스크)
-> Elastic IP ↔ IP 주소(new-ip)
+| AWS 인자 | GCP 인자 | 비고 |
+| --- | --- | --- |
+| Region(ap-northeast-2) | 리전(asia-northeast3) | a, b, c 3개가 있는데 무난하게 a 선택 |
+| VPC(Virtual Private Cloud) | VPC 네트워크(new-vpc) | - |
+| Public Subnet | 새 서브넷(new-subnet-an3) | 10.0.1.0/24 할당(이건 추후 설명) |
+| Internet Gateway | Default Internet Gateway(AWS와 달리 GCP에는 기본 내장 인자) | 생성 시 자동 생성, 삭제 시 자동 삭제 |
+| Route Table | 경로(new-route)| 0.0.0.0/0 = 모든 IP 대역 |
+| Security Group | 방화벽(new-firewall) | http 80 포트 & ssh 22 포트 허용 |
+| EC2(Elastic Compute Cloud) | VM 인스턴스 | 저렴한 e2-micro 사용 |
+| EBS(Elastic Block Store) | 영구 디스크(표준 영구 디스크) | 저렴한 표준 영구 디스크 사용 |
+| Elastic IP | IP 주소(new-ip) | 외부 IP 34.158.208.33 할당 |
