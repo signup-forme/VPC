@@ -18,3 +18,7 @@
 | EC2(Elastic Compute Cloud) | VM 인스턴스 | 저렴한 e2-micro 사용 |
 | EBS(Elastic Block Store) | 영구 디스크(표준 영구 디스크) | 저렴한 표준 영구 디스크 사용 |
 | Elastic IP | IP 주소(new-ip) | 외부 IP 34.158.208.33 할당 |
+
+## 2. 웹 서비스 외부 접속 방식
+
+- A 방식을 선택했습니다.
