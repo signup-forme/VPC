@@ -1,25 +1,15 @@
-# GCP 실습 리소스 정리 및 과금 방지 체크리스트
+# 클린업 보고서
 
-* **프로젝트 ID:** `vpc-basic`
-* **리전 / 존:** `asia-northeast3` / `asia-northeast3-a`
-* **정리 완료 일시:** `TODO: YYYY-MM-DD HH:MM KST`
+## 유료 리소스
 
----
+- GCP 내에서 크레딧을 소모하는 유료 리소스는 VM 인스턴스, 영구 디스크, 고정 외부 예약 IP 3가지입니다. 따라서 이 3가지는 반드시 정리해야 합니다.
 
-## 리소스 정리 점검표 (삭제 확인 후 `[x]`로 변경)
+| 리소스 종류 | 실제 생성한 이름/값 | 과금 이유 및 주의사항 |
+| --- | --- | --- |
+| **VM 인스턴스** | `lab-virtual-machine` (e2-micro) | 실행 중인 시간만큼 비용이 청구되며, 중지해도 존재하는 한 디스크 비용은 계속 나갑니다. |
+| **영구 디스크** | 표준 영구 디스크 | 보통 VM 삭제 시 함께 삭제되지만, 만약 남아 있다면 용량만큼 매월 과금되므로 꼭 확인해야 합니다. |
+| **고정 외부 예약 IP** | `34.158.208.33` | VM에 연결되어 있지 않고 놀고 있는 미사용 고정 IP는 **시간당 요금이 오히려 더 비싸게 청구**됩니다. VM 삭제 시 반드시 함께 삭제해야 합니다. |
 
-| 순서 | GCP 리소스 (AWS 대응) | 확인 대상 / 명령 | 최종 상태 | 체크 |
-| :---: | :--- | :--- | :--- | :---: |
-| 1 | **Compute Engine VM** (EC2) | `mission-web-server` (`instances list`) | TODO | [ ] |
-| 2 | **Persistent Disk** (EBS) | 미연결 디스크 포함 (`disks list`) | TODO | [ ] |
-| 3 | **Static External IP** (EIP) | 예약 주소 0건 (`addresses list`) | TODO | [ ] |
-| 4 | **Firewall Rules** (SG) | `mission-allow-http-80`, `mission-allow-ssh-22` (+보너스 443) | TODO | [ ] |
-| 5 | **Subnet** (Public Subnet) | `mission-public-subnet` | TODO | [ ] |
-| 6 | **Routes / Default IGW** (RTB/IGW) | `mission-vpc` 삭제 시 기본 경로 동시 제거 확인 | TODO | [ ] |
-| 7 | **VPC Network** (VPC) | `mission-vpc` 미존재 확인 | TODO | [ ] |
-| 8 | **Snapshot / Custom Image** | 잔여 0건 확인 | TODO | [ ] |
-| 9 | **Cloud NAT / LB / Cloud SQL** | 미생성 확인 | 미생성 (0건) | [ ] |
-| 10 | **IAM 임시 설정** | Impersonation 해제, `mission-operator` SA / `missionInfraRole` 삭제 | TODO | [ ] |
-| 11 | **Billing Dashboard** | 콘솔 결제 → 보고서(Reports) 확인 | TODO | [ ] |
+## 무료 리소스
 
-* **검증 명령:** `scripts\check-resources.cmd` 실행 결과 캡처 및 Billing 보고서(`docs/screenshots/09_cleanup_billing.png`, 결제 ID/이메일 마스킹 완료) 첨부.
+- GCP 내에서 크레딧을 소모하지 않는 무료 리소스는 커스텀 VPC와 서브넷, 방화벽 규칙, 경로, 보조 계정 연결입니다. 이들은 추가 비용을 발생시키지 않기 때문에 삭제하지 않아도 됩니다.
