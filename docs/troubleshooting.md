@@ -1,29 +1,28 @@
-# 트러블슈팅 보고서
+# 트러블슈팅
 
-실습 중 발생한 문제 상황을 **증상 → 가설 → 검증 → 조치 → 결과 → 재발방지** 순서로 분석·해결한 기록입니다.
+2가지 접근 거부 사례
 
----
+## 사례 1 : SSH 무한 로딩 현상
+| 항목 | 내용 |
+| :--- | :--- |
+| **현상** | GCP 내 SSH 터미널에 접속 시 무한 로딩 현상 발생(https://github.com/signup-forme/VPC/blob/main/screenshots/t1-2.png) |
+| **원인 가설** | 구글 공인 IP가 아닌 외부 IP로 진입을 시도해 방화벽에 의한 차단 발생 |
+| **검증** | 방화벽 섹션에서 SSH 허용 IP 주소를 `35.235.240.0/20` 이외의 타 IP로 교체(https://github.com/signup-forme/VPC/blob/main/screenshots/t1-1.png) |
+| **조치** | 로그에서 방화벽 차단으로 인한 `DENIED` 확인, IP 원상태로 복구(https://github.com/signup-forme/VPC/blob/main/screenshots/t1-3.png) |
+| **결과** | SSH 정상 접속 |
+| **재발 방지** | IP 무단 변경 X |
 
-## 사례 1: Windows PowerShell `gcloud` 실행 차단 (`PSSecurityException`)
+## 사례 2 : 방화벽 대상 태그 오타
 
 | 항목 | 내용 |
 | :--- | :--- |
-| **증상 (Symptom)** | `where.exe gcloud`로 경로가 확인되지만, PowerShell에서 `gcloud --version` 실행 시 `gcloud.ps1 파일을 로드할 수 없습니다` (`PSSecurityException`, `UnauthorizedAccess`) 오류 발생. |
-| **원인 가설 (Hypothesis)** | 1) SDK 설치 손상 또는 PATH 누락. 2) PowerShell 기본 실행 정책(`Restricted`)이 `gcloud.cmd`보다 우선 실행되는 `gcloud.ps1` 스크립트를 차단함. |
-| **검증 (Verification)** | 1) `where.exe gcloud`에서 `C:\Program Files (x86)\Google\Cloud SDK\google-cloud-sdk\bin\gcloud.cmd` 확인 (가설 1 기각). 2) `gcloud.cmd --version` 실행 시 `Google Cloud SDK 596.0.2` 정상 출력 확인 (가설 2 채택). |
-| **조치 (Action)** | 실행 정책을 완화하지 않고, PowerShell에서 `gcloud.cmd`로 직접 호출하도록 작업 규칙을 통일함. |
-| **결과 (Result)** | 보안 정책(`Restricted`)을 유지한 상태로 인증·프로젝트 설정·API 활성화 및 이후 인프라 작업을 모두 정상 수행함. |
-| **재발 방지 (Prevention)** | Windows 환경 가이드 및 `scripts/check-resources.cmd`에 `gcloud.cmd` 사용을 명시함. |
+| **현상** | 사이트가 제시간에 응답을 받지 못하는 ERR_CONNECTION_TIMED_OUT 발생(https://github.com/signup-forme/VPC/blob/main/screenshots/t2-2.png) |
+| **원인 가설** | 방화벽 내 대상 태그 오타 |
+| **검증** | 방화벽 섹션에서 대상 태그를 `public-web`에서 `public-wev`로 교체(https://github.com/signup-forme/VPC/blob/main/screenshots/t2-1.png) |
+| **조치** | 로그에서 방화벽 차단으로 인한 `DENIED` 확인, 대상 태그 원상태로 복구(https://github.com/signup-forme/VPC/blob/main/screenshots/t2-4.png / https://github.com/signup-forme/VPC/blob/main/screenshots/t2-5.png) |
+| **결과** | 사이트 정상 접속(https://github.com/signup-forme/VPC/blob/main/screenshots/t2-6.png) |
+| **재발 방지** | 대상 태그 오타 주의 |
 
----
+## 보조 계정 최소 권한 정책 정상 작동
 
-## 사례 2: `vpc-basic` 인프라·권한·네트워크 실습 중 발생 오류 (실습 후 실제 내용으로 작성)
-
-| 항목 | 내용 |
-| :--- | :--- |
-| **증상 (Symptom)** | TODO: 실제 발생한 증상 및 에러 원문 입력 (예: `PERMISSION_DENIED`, HTTP 80 타임아웃, SSH 접속 실패 등) |
-| **원인 가설 (Hypothesis)** | TODO: 가능한 원인 2개 이상 기록 |
-| **검증 (Verification)** | TODO: `routes list`, `firewall-rules list`, `describe`, `systemctl status nginx`, `ss -tulpn`, 로그 등 확인 결과 기록 |
-| **조치 (Action)** | TODO: 적용한 명령어 또는 설정 변경 내용 기록 |
-| **결과 (Result)** | TODO: 재검증 성공 로그 기록 |
-| **재발 방지 (Prevention)** | TODO: 체크리스트/스크립트 보완 방안 기록 |
+https://github.com/signup-forme/VPC/blob/main/screenshots/t3.png
