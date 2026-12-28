@@ -175,10 +175,195 @@
 | 라벨 관리 | 라벨 추가 |
 | 삭제 방지 | 체크 해제 |
 
-## 3. 웹 서비스 외부 접속 방식
+## 3. SSH 접속(A 기준)
+
+≡ → Compute Engine → VM 인스턴스 → SSH 버튼 → 승인
+
+## 4. VM 내부 검증
+
+``` bash
+ip -4 addr show
+# 리눅스 VM에 연결된 모든 네트워크의 IPv4 주소 목록 / -4는 IPv6 제거
+
+ip route show
+# VM이 데이터를 어느 게이트웨이로 내보낼지 → 모든 외부 목적지는 10.0.1.1 대역으로
+ip route get 8.8.8.8
+# 실제로 구글 DNS 주소인 8.8.8.8로 패킷을 보낼 때 어떤 경로, 어떤 게이트웨이, 어떤 IP를 타고 나갈지
+
+curl -I -sS --max-time 10 https://example.com
+# 리눅스 터미널으로부터의 응답 / -I는 응답 헤더만 / -sS는 잡다한 출력은 빼고 에러 메시지만 / 최대 10초만 대기
+```
+
+> HTTP/2 200이 뜨면 정상 작동 중
+
+## 5. 웹 서버 설치
 
 - A 방식을 선택했습니다.
 
-<img width="1917" height="970" alt="image" src="https://github.com/user-attachments/assets/1bec77a8-3649-4d7f-9143-a996709b9659" />
+``` bash
+sudo apt-get update && sudo apt-get install -y nginx
 
+sudo systemctl enable --now nginx
+sudo systemctl status nginx --no-pager
 
+sudo ss -tulpn | grep :80
+
+sudo ufw status
+
+sudo mkdir -p /var/www/mission-web
+
+sudo tee /var/www/mission-web/index.html > /dev/null <<'EOF'
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GCP Web Mission — Online</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 20px;
+    }
+    .box {
+      max-width: 640px;
+      width: 100%;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 36px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    .status {
+      display: inline-block;
+      background: #064e3b;
+      color: #6ee7b7;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 12px; font-size: 28px; color: #38bdf8; }
+    p { margin: 0 0 20px; color: #cbd5e1; line-height: 1.6; }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    li {
+      background: #0f172a;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #e2e8f0;
+    }
+    a {
+      display: inline-block;
+      background: #38bdf8;
+      color: #0f172a;
+      text-decoration: none;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="status">● 200 OK · SERVICE RUNNING</div>
+    <h1>Hello Cloud — GCP Mission</h1>
+    <p>
+      Google Cloud Console에서 직접 설계한 Custom VPC, 태그 격리 인터넷 경로,
+      최소 권한 방화벽 및 IAM 커스텀 역할 위에서 동작 중인 Nginx 웹 서비스입니다.
+    </p>
+    <ul>
+      <li><strong>Cloud / Region:</strong> GCP · asia-northeast3</li>
+      <li><strong>VPC / Subnet:</strong> mw-lab-vpc · 10.0.1.0/24</li>
+      <li><strong>Compute:</strong> e2-micro · Ubuntu 24.04 LTS</li>
+      <li><strong>Security:</strong> HTTP(80) · SSH 제한 · IAM 최소권한</li>
+    </ul>
+    <a href="/health">/health 상태 체크 확인하기 →</a>
+  </div>
+</body>
+</html>
+EOF
+
+sudo chown -R root:www-data /var/www/mission-web
+sudo chmod 755 /var/www/mission-web
+sudo chmod 644 /var/www/mission-web/index.html
+
+sudo tee /etc/nginx/sites-available/mission-web > /dev/null <<'EOF'
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+
+    root /var/www/mission-web;
+    index index.html;
+
+    server_tokens off;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+
+    access_log /var/log/nginx/mission-web.access.log;
+    error_log  /var/log/nginx/mission-web.error.log warn;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location = /health {
+        access_log off;
+        default_type text/plain;
+        return 200 "OK\n";
+    }
+
+    location ~ /\. {
+        deny all;
+        return 404;
+    }
+}
+EOF
+
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo ln -sf /etc/nginx/sites-available/mission-web /etc/nginx/sites-enabled/mission-web
+
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+## 6. 웹 서버 검증
+
+### 1. 내부 검증
+
+https://github.com/signup-forme/VPC/blob/main/screenshots/5.png
+
+``` bash
+curl -i http://localhost | head -n 15 # HTTP/1.1 200 OK
+echo "---"
+curl -i http://localhost/health # HTTP/1.1 200 OK / OK
+echo "---"
+curl -I -sS https://example.com | head -n 5 # HTTP/2 200
+```
+
+### 2. 외부 검증(A 기준)
+
+https://github.com/signup-forme/VPC/blob/main/screenshots/6.png
+
+``` bash
+http://34.158.208.33
+```
+
+## 7. 다이어그램
+
+<img width="2314" height="1050" alt="gemini-mermaid" src="https://github.com/user-attachments/assets/ed8c5dc4-e320-4644-884f-6db537e7101d" />
